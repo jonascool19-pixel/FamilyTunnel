@@ -6,7 +6,7 @@
 
 ## Lokale Prüfungen
 
-Benötigt werden Go 1.27.3, Node.js für die Oberflächentests und Python 3 für die OCI-/Paketprüfungen. Go und Node.js werden auf den später installierten Systemen nicht benötigt; Python 3 ist dort für Installation und OCI-Hilfen erforderlich.
+Benötigt werden Go 1.27.5, Node.js für die Oberflächentests und Python 3 für die OCI-/Paketprüfungen. Go und Node.js werden auf den später installierten Systemen nicht benötigt; Python 3 ist dort für Installation und OCI-Hilfen erforderlich.
 
 ```text
 go test ./...
