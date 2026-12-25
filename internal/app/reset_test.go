@@ -37,6 +37,9 @@ func TestScanResetWaitsForWorkerAndPreservesActiveServices(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	if _, e = s.db.Exec("UPDATE port_forwards SET saved=0 WHERE name='found'"); e != nil {
+		t.Fatal(e)
+	}
 	go func() {
 		<-ctx.Done()
 		_ = setSetting(s.db, "last_port_scan", `{"running":false,"found":99}`)

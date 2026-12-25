@@ -41,7 +41,7 @@ func TestBothProtocolsEditIsAtomicAndDoesNotLeaveOldPorts(t *testing.T) {
 			t.Fatalf("stale companion: %+v", ps)
 		}
 	}
-	ps = append(ps, PortForward{ID: 9, Protocol: "udp", TargetIP: "192.168.1.40", TargetPort: 9999, PublicPort: 9999, Enabled: true})
+	ps = append(ps, PortForward{ID: 9, Protocol: "udp", TargetIP: "192.168.1.40", TargetPort: 9999, PublicPort: 9999, Enabled: true, Saved: true})
 	if err := replaceAllRoutes(s.db, nil, ps); err != nil {
 		t.Fatal(err)
 	}

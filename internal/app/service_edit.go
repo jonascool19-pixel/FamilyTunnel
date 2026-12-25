@@ -127,7 +127,7 @@ func (s *Service) webServiceEditAPI(w http.ResponseWriter, r *http.Request) {
 		if companionID == 0 {
 			companionID = nextPort
 		}
-		filtered = append(filtered, PortForward{ID: companionID, Name: in.Route.Name, Protocol: "udp", TargetIP: u.Hostname(), TargetPort: target, PublicPort: in.Route.port(), Enabled: in.Route.Enabled})
+		filtered = append(filtered, PortForward{ID: companionID, Name: in.Route.Name, Protocol: "udp", TargetIP: u.Hostname(), TargetPort: target, PublicPort: in.Route.port(), Enabled: in.Route.Enabled, Saved: true})
 	}
 	if err = replaceAllRoutes(s.db, web, filtered); err != nil {
 		fail(w, 409, err.Error())

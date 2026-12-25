@@ -20,6 +20,7 @@ type PortForward struct {
 	TargetPort int    `json:"target_port"`
 	PublicPort int    `json:"public_port"`
 	Enabled    bool   `json:"enabled"`
+	Saved      bool   `json:"saved"`
 }
 
 func (p PortForward) validate() error {
@@ -43,7 +44,7 @@ func (p PortForward) validate() error {
 }
 
 func portForwards(db *sql.DB) ([]PortForward, error) {
-	rows, err := db.Query("SELECT id,name,protocol,target_ip,target_port,public_port,enabled FROM port_forwards ORDER BY id")
+	rows, err := db.Query("SELECT id,name,protocol,target_ip,target_port,public_port,enabled,saved FROM port_forwards ORDER BY id")
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +52,7 @@ func portForwards(db *sql.DB) ([]PortForward, error) {
 	out := []PortForward{}
 	for rows.Next() {
 		var p PortForward
-		if err = rows.Scan(&p.ID, &p.Name, &p.Protocol, &p.TargetIP, &p.TargetPort, &p.PublicPort, &p.Enabled); err != nil {
+		if err = rows.Scan(&p.ID, &p.Name, &p.Protocol, &p.TargetIP, &p.TargetPort, &p.PublicPort, &p.Enabled, &p.Saved); err != nil {
 			return nil, err
 		}
 		out = append(out, p)
@@ -115,7 +116,7 @@ func replaceAllRoutes(db *sql.DB, web []Route, ports []PortForward) error {
 		}
 	}
 	for _, p := range ports {
-		if _, err = tx.Exec("INSERT INTO port_forwards(id,name,protocol,target_ip,target_port,public_port,enabled) VALUES(?,?,?,?,?,?,?)", p.ID, p.Name, p.Protocol, p.TargetIP, p.TargetPort, p.PublicPort, p.Enabled); err != nil {
+		if _, err = tx.Exec("INSERT INTO port_forwards(id,name,protocol,target_ip,target_port,public_port,enabled,saved) VALUES(?,?,?,?,?,?,?,?)", p.ID, p.Name, p.Protocol, p.TargetIP, p.TargetPort, p.PublicPort, p.Enabled, p.Saved || p.Enabled); err != nil {
 			return err
 		}
 	}
@@ -171,6 +172,7 @@ func (s *Service) portAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		for _, p := range incoming {
+			p.Saved = true
 			p.Protocol = strings.ToLower(strings.TrimSpace(p.Protocol))
 			p.TargetIP = strings.TrimSpace(p.TargetIP)
 			p.Name = strings.TrimSpace(p.Name)
@@ -227,6 +229,7 @@ func (s *Service) portAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		p.Protocol = strings.ToLower(strings.TrimSpace(p.Protocol))
+		p.Saved = true
 		p.TargetIP = strings.TrimSpace(p.TargetIP)
 		p.Name = strings.TrimSpace(p.Name)
 		if p.TargetPort == 0 {

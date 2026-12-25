@@ -19,3 +19,15 @@ function paintProgress(node,p){
 }
 form('manualServiceForm',async f=>{const save=f.querySelector?.('button[type="submit"]');if(save)save.textContent='Erkennung läuft …';try{const result=await api('services/manual','POST',{target_ip:f.elements.target_ip.value.trim(),ports:f.elements.ports.value.trim(),name:f.elements.name.value.trim(),protocol:f.elements.protocol.value,domain:$('serviceDomain').value.trim()});if(result.routes)webRows=result.routes;renderPorts(result.ports);renderSetup({state:'working',message:result.message});portMessage(result.message);f.reset();$('activeServices').scrollIntoView({behavior:'smooth',block:'start'})}finally{if(save)save.textContent='Erkennen und einrichten'}});
 async function autoConfigureExisting(p){portMessage('Dienst und Protokoll werden erneut erkannt …');const result=await api('services/manual','POST',{target_ip:p.target_ip,ports:String(p.target_port),name:/^(TCP-Dienst |TCP-Port |Dienst [0-9])/.test(p.name||'')?'':p.name||'',protocol:'auto',domain:$('serviceDomain').value.trim()});if(result.routes)webRows=result.routes;renderPorts(result.ports);renderSetup({state:'working',message:result.message});portMessage(result.message)}
+
+async function reviewBackendCertificate(p){
+ const r=p.webRoute;if(!r)return;
+ const preview=await api('backend-certificate','POST',{id:r.id});
+ const cert=preview.certificate;
+ if(!preview.changed){portMessage('Das lokale Zertifikat stimmt mit der gespeicherten Bindung überein.');return}
+ const text='Neues lokales Zertifikat für '+endpointName(p)+' ('+preview.backend+').\n\nBisheriger SHA-256-Fingerabdruck:\n'+preview.previous_sha256+'\n\nNeuer SHA-256-Fingerabdruck:\n'+cert.sha256+'\n\nInhaber: '+cert.subject+'\nAussteller: '+cert.issuer+'\nGültig von: '+formatLocalTime(cert.not_before)+'\nGültig bis: '+formatLocalTime(cert.not_after)+'\n\nVergleiche den neuen Fingerabdruck mit dem Zertifikat auf deinem Heimserver. Diesem Zertifikat ausdrücklich vertrauen?';
+ if(!confirm(text))return;
+ const result=await api('backend-certificate','POST',{id:r.id,sha256:cert.sha256,previous_sha256:preview.previous_sha256,backend:preview.backend,server_name:preview.server_name});
+ renderRoutes(result.routes);portMessage(result.message);
+ const saved=result.routes.find(route=>route.id===r.id);if(saved?.enabled)await runServiceCheck({...p,webRoute:saved},'local');
+}

@@ -19,7 +19,7 @@ func (s *Service) resetScanAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 	for _, query := range []string{
-		`DELETE FROM port_forwards WHERE enabled=0 AND EXISTS (SELECT 1 FROM scan_results r WHERE r.target_ip=port_forwards.target_ip AND r.target_port=port_forwards.target_port AND r.protocol=port_forwards.protocol)`,
+		`DELETE FROM port_forwards WHERE enabled=0 AND saved=0 AND EXISTS (SELECT 1 FROM scan_results r WHERE r.target_ip=port_forwards.target_ip AND r.target_port=port_forwards.target_port AND r.protocol=port_forwards.protocol)`,
 		`DELETE FROM scan_results`, `DELETE FROM scan_services`, `DELETE FROM settings WHERE k='last_port_scan'`,
 	} {
 		if _, err = tx.Exec(query); err != nil {
@@ -35,5 +35,5 @@ func (s *Service) resetScanAPI(w http.ResponseWriter, r *http.Request) {
 	s.scan = nil
 	s.scanMu.Unlock()
 	event(s.db, "scan", "Gespeicherte Suchtreffer und inaktive Suchvorschläge zurückgesetzt")
-	jsonOut(w, 200, map[string]string{"message": "Suchergebnisse zurückgesetzt. Aktivierte Dienste bleiben erhalten. Du kannst eine neue Suche starten."})
+	jsonOut(w, 200, map[string]string{"message": "Suchergebnisse zurückgesetzt. Gespeicherte Dienste bleiben auch deaktiviert erhalten. Du kannst eine neue Suche starten."})
 }
