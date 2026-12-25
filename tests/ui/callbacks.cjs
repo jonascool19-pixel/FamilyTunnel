@@ -32,6 +32,11 @@ const context=vm.createContext({
     if(failSave&&(options.method==='PUT'||path==='/api/services/web-edit'))return {ok:false,status:409,text:async()=>JSON.stringify({error:'Port bereits belegt'})};
     if(path==='/api/session')return {ok:false,status:401,text:async()=>JSON.stringify({error:'login'})};
     if(path==='/api/public-test')return {ok:true,text:async()=>JSON.stringify({reachable:true,message:'HTTPS erreichbar'})};
+    if(path==='/api/backend-certificate'){
+      const input=JSON.parse(options.body),route=existing.find(r=>r.id===input.id);
+      if(!input.sha256)return {ok:true,text:async()=>JSON.stringify({changed:true,previous_sha256:route.backend_cert_sha256,backend:route.backend,server_name:route.backend_server_name||'',certificate:{sha256:'b'.repeat(64),subject:'LAN test',issuer:'LAN CA',not_before:'2026-01-01T00:00:00Z',not_after:'2027-01-01T00:00:00Z'}})};
+      route.backend_cert_sha256=input.sha256;return {ok:true,text:async()=>JSON.stringify({routes:existing,message:'Zertifikat bestätigt'})};
+    }
     if(path==='/api/backend-test'){if(holdBackend)return new Promise(resolve=>{releaseBackend=resolve});return {ok:!failTest,status:failTest?503:200,text:async()=>JSON.stringify(failTest?{error:'Testfehler'}:{reachable:true,message:'Vom CT erreichbar (TCP).'})}};
     if(path==='/api/routes'&&options.method==='GET')return {ok:true,text:async()=>JSON.stringify(existing)};
     if(path==='/api/ports/batch'&&options.method==='POST'){
@@ -222,6 +227,28 @@ async function run(){
   const beforeTestCancel=calls.length;confirmAllowed=false;await elements.get('maintenanceTest').onclick();assert.equal(calls.length,beforeTestCancel,'Cancelling does not schedule real reboots');confirmAllowed=true;await elements.get('maintenanceTest').onclick();assert.equal(JSON.parse(calls.at(-1).options.body).confirmation,'RESTART_BOTH');assert.match(elements.get('maintenanceJobState').textContent,/Echter Test/);
   const beforeResetCancel=calls.length;confirmAllowed=false;await elements.get('resetScan').onclick();await elements.get('resetStats').onclick();assert.equal(calls.length,beforeResetCancel,'Cancelled resets do not delete anything');confirmAllowed=true;
   await elements.get('resetStats').onclick();assert.ok(calls.some(x=>x.path==='/api/stats'&&x.options.method==='DELETE'));await elements.get('resetScan').onclick();assert.ok(calls.some(x=>x.path==='/api/scan/reset'&&x.options.method==='POST'));assert.equal(vm.runInContext('selectedPorts.size',context),0);
+  context.pausedWeb={id:123,name:'Paused HTTPS',domain:'paused.example.net',backend:'https://192.168.1.40:8920',backend_cert_sha256:'a'.repeat(64),backend_server_name:'paused.example.net',public_port:18920,enabled:true};
+  existing=[context.pausedWeb];rawExisting=[{id:1,name:'Paused TCP',protocol:'tcp',target_ip:'192.168.1.40',target_port:7777,public_port:17777,enabled:true,saved:true}];context.pausedDirect=rawExisting;
+  vm.runInContext('renderRoutes([pausedWeb]);renderPorts(pausedDirect)',context);
+  function savedCard(name){return elements.get('activeServices').children.find(card=>card.children[0]?.textContent===name)}
+  for(const name of ['Paused HTTPS','Paused TCP']){
+    const before=calls.length;await savedCard(name).children[4].children[1].onclick();
+    assert.equal(calls[before].options.method,'PUT','Deactivation must never DELETE');
+    assert.equal(savedCard(name).children[4].children[1].textContent,'Aktivieren');
+    assert.match(savedCard(name).children[3].textContent,/Deaktiviert/);
+    elements.get('app').hidden=false;await vm.runInContext('refreshPorts()',context);elements.get('app').hidden=true;
+    assert.ok(savedCard(name),'Paused service survives background refresh');
+    await savedCard(name).children[4].children[1].onclick();assert.equal(savedCard(name).children[4].children[1].textContent,'Deaktivieren');
+  }
+  const beforeReview=calls.length;confirmAllowed=false;await savedCard('Paused HTTPS').children[4].children.find(b=>b.textContent==='Zertifikat prüfen').onclick();
+  assert.equal(calls.slice(beforeReview).filter(c=>c.path==='/api/backend-certificate').length,1,'Cancel only inspects, never changes trust');
+  assert.equal(existing[0].backend_cert_sha256,'a'.repeat(64));
+  confirmAllowed=true;await savedCard('Paused HTTPS').children[4].children.find(b=>b.textContent==='Zertifikat prüfen').onclick();
+  const confirmation=JSON.parse(calls.filter(c=>c.path==='/api/backend-certificate').at(-1).options.body);
+  assert.equal(confirmation.sha256,'b'.repeat(64));assert.equal(confirmation.previous_sha256,'a'.repeat(64));assert.equal(confirmation.backend,'https://192.168.1.40:8920');assert.equal(confirmation.server_name,'paused.example.net');
+  assert.equal(existing[0].id,123);assert.equal(existing[0].public_port,18920);assert.equal(existing[0].enabled,true);
+  vm.runInContext("renderPorts([{id:88,name:'Scan suggestion',protocol:'tcp',target_ip:'192.168.1.50',target_port:9000,public_port:9000,enabled:false,saved:false}])",context);
+  assert.equal(savedCard('Scan suggestion'),undefined,'Scan suggestions stay in discovery, outside saved services');
   console.log('Web callbacks: manual automatic setup, automatic checks, progress, editing and diagnostics passed.');
 }
 run().catch(error=>{console.error(error);process.exitCode=1});

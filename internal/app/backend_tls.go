@@ -4,9 +4,12 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
 )
+
+var errBackendCertificateChanged = errors.New("Lokales TLS-Zertifikat hat sich geändert; Zertifikat prüfen und ausdrücklich bestätigen")
 
 // Pins are trusted only after the user selects the discovered LAN service.
 // Subsequent connections must present this exact certificate; no automatic repinning.
@@ -17,7 +20,7 @@ func pinnedTLS(pin string) *tls.Config {
 		}
 		sum := sha256.Sum256(state.PeerCertificates[0].Raw)
 		if hex.EncodeToString(sum[:]) != pin {
-			return fmt.Errorf("Lokales TLS-Zertifikat hat sich geändert; Dienst erneut prüfen")
+			return errBackendCertificateChanged
 		}
 		return nil
 	}}

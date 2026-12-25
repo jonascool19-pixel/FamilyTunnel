@@ -7,7 +7,7 @@ function updateCheck(key){const nodes=checkNodes.get(key)||[];const value=servic
 function saveChecks(){try{localStorage.setItem('ft-service-checks',JSON.stringify([...serviceChecks].filter(([,v])=>v.state!=='running').slice(-400)))}catch(_){}}
 async function runServiceCheck(p,location){
  const key=checkKey(p,location);serviceChecks.set(key,{state:'running',message:'Prüfung läuft …'});updateCheck(key);
- try{const r=p.webRoute;const result=r?await api(location==='local'?'backend-test':'public-test','POST',location==='local'?{id:r.id,backend:r.backend}:{domain:r.domain,public_port:portOf(r)}):await api('port-test','POST',{id:p.id,location,domain:location==='public'?$('serviceDomain').value.trim():''});serviceChecks.set(key,{state:result.reachable===true?'reachable':result.reachable===false?'failed':'unknown',message:result.message||'Keine bestätigte Antwort.',checked_at:result.checked_at||new Date().toISOString()})}catch(error){serviceChecks.set(key,{state:'failed',message:error.message,checked_at:new Date().toISOString()})}
+ try{const r=p.webRoute;const result=r?await api(location==='local'?'backend-test':'public-test','POST',location==='local'?{id:r.id,backend:r.backend}:{domain:r.domain,public_port:portOf(r)}):await api('port-test','POST',{id:p.id,location,domain:location==='public'?$('serviceDomain').value.trim():''});serviceChecks.set(key,{state:result.reachable===true?'reachable':result.reachable===false?'failed':'unknown',message:result.message||'Keine bestätigte Antwort.',code:result.code,checked_at:result.checked_at||new Date().toISOString()})}catch(error){serviceChecks.set(key,{state:'failed',message:error.message,checked_at:new Date().toISOString()})}
  saveChecks();updateCheck(key)
 }
 function addServiceChecks(actions,p,container){
@@ -15,10 +15,11 @@ function addServiceChecks(actions,p,container){
  for(const [location,title,label] of [['public','Öffentlich','Öffentlich testen'],['local','Heimnetz','Heimnetz testen']]){const test=button(actions,label,async()=>runServiceCheck(p,location));const output=document.createElement('p');output.setAttribute?.('role','status');container.append(output);const key=checkKey(p,location);if(!checkNodes.has(key))checkNodes.set(key,[]);checkNodes.get(key).push({output,button:test,title,p,location});updateCheck(key)}
 }
 function paintServiceStatus(node,p){
+ if(!p.enabled){node.textContent='Deaktiviert · Einstellungen bleiben gespeichert';node.className='';return}
  const outside=serviceChecks.get(checkKey(p,'public')),inside=serviceChecks.get(checkKey(p,'local'));
  let title='',state='',time='';
  if(outside?.state==='running'||inside?.state==='running'){title=outside?.state==='running'?'Öffentlicher Test läuft …':'Heimnetz-Test läuft …'}
- else if(inside?.state==='failed'&&(!outside||Date.parse(inside.checked_at)>Date.parse(outside.checked_at))){title='Heimnetz-Test fehlgeschlagen';state='failed';time=inside.checked_at}
+ else if(inside?.state==='failed'&&(!outside||Date.parse(inside.checked_at)>Date.parse(outside.checked_at))){title=inside.code==='certificate_changed'?'Lokales TLS-Zertifikat geändert · Zertifikat prüfen und bestätigen':'Heimnetz-Test fehlgeschlagen';state='failed';time=inside.checked_at}
  else if(outside?.state==='reachable'){title=p.webRoute?'Öffentlicher HTTPS-Zugriff bestätigt':'Öffentliche TCP-Verbindung bestätigt';state='reachable';time=outside.checked_at}
  else if(outside?.state==='failed'){title='Öffentlicher Test fehlgeschlagen';state='failed';time=outside.checked_at}
  else if(outside?.state==='unknown'||inside?.state==='unknown'){title='UDP: Bestätigung erfordert eine passende Dienstantwort';time=outside?.checked_at||inside.checked_at}

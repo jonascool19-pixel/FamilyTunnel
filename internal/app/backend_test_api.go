@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -68,6 +69,9 @@ func probeWebBackend(ctx context.Context, target Route) map[string]any {
 	}
 	resp, err := client.Do(req)
 	if err != nil {
+		if errors.Is(err, errBackendCertificateChanged) {
+			return map[string]any{"reachable": false, "code": "certificate_changed", "message": "Lokales TLS-Zertifikat geändert. Prüfe und bestätige das neue Zertifikat über „Zertifikat prüfen“. Der Dienst bleibt gespeichert; eine Neueinrichtung ist nicht erforderlich."}
+		}
 		return map[string]any{"reachable": false, "message": "HTTP/HTTPS vom CT nicht bestätigt: " + err.Error()}
 	}
 	resp.Body.Close()

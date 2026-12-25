@@ -75,7 +75,7 @@ func (s *Service) clearScannedTargets(ips []string) error {
 	defer tx.Rollback()
 	for _, ip := range ips {
 		for _, query := range []string{
-			`DELETE FROM port_forwards WHERE enabled=0 AND target_ip=? AND EXISTS (SELECT 1 FROM scan_results r WHERE r.target_ip=port_forwards.target_ip AND r.target_port=port_forwards.target_port AND r.protocol=port_forwards.protocol)`,
+			`DELETE FROM port_forwards WHERE enabled=0 AND saved=0 AND target_ip=? AND EXISTS (SELECT 1 FROM scan_results r WHERE r.target_ip=port_forwards.target_ip AND r.target_port=port_forwards.target_port AND r.protocol=port_forwards.protocol)`,
 			`DELETE FROM scan_services WHERE target_ip=?`,
 			`DELETE FROM scan_results WHERE target_ip=?`,
 		} {
