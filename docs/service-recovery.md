@@ -39,6 +39,28 @@ Die Bestätigung verändert nur die Zertifikatbindung. Name, Ziel, öffentlicher
 und Aktivierungszustand bleiben erhalten. Ein pausierter Dienst wird dadurch
 nicht aktiviert. Der Vorgang wird im Ereignisprotokoll festgehalten.
 
+## Kurze Zertifikatslaufzeiten und automatische Erneuerung
+
+Für einen Heimdienst mit eigener Zertifizierungsstelle kann der Client in seiner
+gesicherten `config.json` eine lokale CA pro HTTPS-Ziel verwenden. Dafür das
+**öffentliche Stammzertifikat** direkt vom verwalteten Aussteller beziehen und
+dessen SHA-256-Fingerabdruck über einen unabhängigen, vertrauenswürdigen Zugang
+prüfen. Private Schlüssel gehören nicht in die FamilyTunnel-Konfiguration.
+
+Die optionale Liste `backend_tls_authorities` enthält je HTTPS-Ziel ein Objekt
+mit `backend` (gespeicherte HTTPS-Adresse einschließlich Port),
+`server_name` (der in der Route gespeicherte TLS-Name) und `root_pem` (das
+öffentliche Stammzertifikat im PEM-Format als JSON-Zeichenkette). Das Ziel und der
+TLS-Name müssen exakt mit der gespeicherten Route übereinstimmen. Nach dem Laden
+der Konfiguration validiert FamilyTunnel für diese Verbindung die Kette bis
+zur angegebenen CA, den Namen, die Gültigkeit und den TLS-Verwendungszweck.
+Erneuerten Dienstzertifikaten derselben CA wird dadurch automatisch vertraut.
+Bei einem Wechsel der CA selbst muss die neue CA separat geprüft und eingerichtet
+werden. Weitere Dienste behalten ihre jeweilige Zertifikatsprüfung.
+
+Die Einstellung wird ausschließlich im Heim-Client ausgewertet. Für die
+Rückkehr zur bisherigen Bindung den zugehörigen Eintrag aus der Liste entfernen.
+
 ## Aktualisieren und prüfen
 
 Den bestehenden Updateablauf verwenden: zuerst den Oracle-Server, danach den

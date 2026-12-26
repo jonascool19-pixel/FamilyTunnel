@@ -112,13 +112,11 @@ func (s *Service) proxy(w http.ResponseWriter, r *http.Request) {
 	}
 	u, _ := url.Parse(target.Backend)
 	p := httputil.NewSingleHostReverseProxy(u)
-	if target.BackendCertSHA256 != "" || target.BackendServerName != "" {
-		transport := backendNamedTransport(target.BackendCertSHA256, target.BackendServerName)
+	transport := s.routeBackendTransport(*target)
+	if transport != backendTransport {
 		defer transport.CloseIdleConnections()
-		p.Transport = transport
-	} else {
-		p.Transport = backendTransport
 	}
+	p.Transport = transport
 	nonce := r.Header.Get("X-FamilyTunnel-Probe")
 	p.ModifyResponse = func(response *http.Response) error {
 		response.Header.Del("X-FamilyTunnel-Proof")

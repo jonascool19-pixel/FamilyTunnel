@@ -18,14 +18,16 @@ import (
 )
 
 type Config struct {
-	Role       string `json:"role"`
-	Listen     string `json:"listen"`
-	DataListen string `json:"data_listen"`
-	ServerURL  string `json:"server_url"`
-	Token      string `json:"token"`
-	PublicIP   string `json:"public_ip"`
-	CaddyURL   string `json:"caddy_url"`
-	Dir        string `json:"-"`
+	Role               string             `json:"role"`
+	Listen             string             `json:"listen"`
+	DataListen         string             `json:"data_listen"`
+	ServerURL          string             `json:"server_url"`
+	Token              string             `json:"token"`
+	PublicIP           string             `json:"public_ip"`
+	CaddyURL           string             `json:"caddy_url"`
+	Dir                string             `json:"-"`
+	BackendAuthorities []backendAuthority `json:"backend_tls_authorities,omitempty"`
+	backendRoots       map[backendIdentity]*x509.CertPool
 }
 
 func random(n int) string {
@@ -71,6 +73,10 @@ func loadConfig(dir string) (Config, error) {
 	}
 	if len(c.Token) < 32 {
 		return c, errors.New("pairing token too short")
+	}
+	c.backendRoots, e = loadBackendAuthorities(c.Role, c.BackendAuthorities)
+	if e != nil {
+		return c, e
 	}
 	return c, nil
 }

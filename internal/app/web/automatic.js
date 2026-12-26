@@ -23,6 +23,7 @@ async function autoConfigureExisting(p){portMessage('Dienst und Protokoll werden
 async function reviewBackendCertificate(p){
  const r=p.webRoute;if(!r)return;
  const preview=await api('backend-certificate','POST',{id:r.id});
+ if(preview.managed){portMessage(preview.message);return}
  const cert=preview.certificate;
  if(!preview.changed){portMessage('Das lokale Zertifikat stimmt mit der gespeicherten Bindung überein.');return}
  const text='Neues lokales Zertifikat für '+endpointName(p)+' ('+preview.backend+').\n\nBisheriger SHA-256-Fingerabdruck:\n'+preview.previous_sha256+'\n\nNeuer SHA-256-Fingerabdruck:\n'+cert.sha256+'\n\nInhaber: '+cert.subject+'\nAussteller: '+cert.issuer+'\nGültig von: '+formatLocalTime(cert.not_before)+'\nGültig bis: '+formatLocalTime(cert.not_after)+'\n\nVergleiche den neuen Fingerabdruck mit dem Zertifikat auf deinem Heimserver. Diesem Zertifikat ausdrücklich vertrauen?';

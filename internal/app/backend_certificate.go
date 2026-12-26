@@ -88,6 +88,22 @@ func (s *Service) backendCertificateAPI(w http.ResponseWriter, r *http.Request) 
 		fail(w, 404, "Dienst nicht gefunden")
 		return
 	}
+	if s.localBackendRoots(*target) != nil {
+		if in.SHA256 != "" {
+			fail(w, 409, "Dieser Dienst prüft Zertifikate über seine konfigurierte lokale Zertifizierungsstelle")
+			return
+		}
+		result := s.probeWebBackend(r.Context(), *target)
+		if result["reachable"] != true {
+			fail(w, 409, result["message"].(string))
+			return
+		}
+		jsonOut(w, 200, map[string]any{
+			"managed": true,
+			"message": "Zertifikat über die lokale Zertifizierungsstelle verifiziert. Reguläre Erneuerungen benötigen keine Bestätigung.",
+		})
+		return
+	}
 	if err := target.validate(); err != nil || target.BackendCertSHA256 == "" {
 		fail(w, 409, "Nur gespeicherte HTTPS-Dienste mit Zertifikatbindung können bestätigt werden")
 		return
