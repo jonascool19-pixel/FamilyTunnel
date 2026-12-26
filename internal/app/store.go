@@ -136,6 +136,17 @@ COMMIT;`)
 			}
 		}
 	}
+	// Legacy inactive entries cannot be distinguished from paused services.
+	// Preserve them; only new automatic scan suggestions are disposable.
+	var hasSaved int
+	e = db.QueryRow("SELECT count(*) FROM pragma_table_info('port_forwards') WHERE name='saved'").Scan(&hasSaved)
+	if e == nil && hasSaved == 0 {
+		_, e = db.Exec("ALTER TABLE port_forwards ADD COLUMN saved INTEGER NOT NULL DEFAULT 1")
+	}
+	if e != nil {
+		db.Close()
+		return nil, e
+	}
 	return db, nil
 }
 func routes(db *sql.DB) ([]Route, error) {

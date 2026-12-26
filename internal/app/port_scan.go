@@ -140,7 +140,7 @@ func (s *Service) runPortScan(ctx context.Context, job *scanJob, ips []string, p
 					_, _ = s.db.Exec("INSERT INTO scan_services(target_ip,target_port,name,backend,backend_cert_sha256,backend_server_name) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM scan_results WHERE target_ip=? AND target_port=? AND protocol='tcp') ON CONFLICT(target_ip,target_port) DO UPDATE SET name=excluded.name,backend=excluded.backend,backend_cert_sha256=excluded.backend_cert_sha256,backend_server_name=excluded.backend_server_name", t.ip, t.port, name, backend, pin, tlsName, t.ip, t.port)
 					p := PortForward{Name: name, Protocol: "tcp", TargetIP: t.ip, TargetPort: t.port, PublicPort: t.port}
 					if p.validate() == nil {
-						_, _ = s.db.Exec("INSERT INTO port_forwards(name,protocol,target_ip,target_port,public_port,enabled) SELECT ?,?,?,?,?,0 WHERE (SELECT count(*) FROM port_forwards)<200 ON CONFLICT(protocol,public_port) DO NOTHING", p.Name, p.Protocol, p.TargetIP, p.TargetPort, p.PublicPort)
+						_, _ = s.db.Exec("INSERT INTO port_forwards(name,protocol,target_ip,target_port,public_port,enabled,saved) SELECT ?,?,?,?,?,0,0 WHERE (SELECT count(*) FROM port_forwards)<200 ON CONFLICT(protocol,public_port) DO NOTHING", p.Name, p.Protocol, p.TargetIP, p.TargetPort, p.PublicPort)
 					}
 					s.routeMu.Unlock()
 					if e == nil && result != nil {

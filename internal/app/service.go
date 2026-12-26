@@ -107,6 +107,7 @@ func (s *Service) handlers() http.Handler {
 		jsonOut(w, 200, s.setupSnapshot())
 	}))
 	m.HandleFunc("/api/backend-test", s.auth.protect(s.backendTestAPI))
+	m.HandleFunc("/api/backend-certificate", s.auth.protect(s.backendCertificateAPI))
 	m.HandleFunc("/api/port-test", s.auth.protect(s.portTestAPI))
 	m.HandleFunc("/api/public-test", s.auth.protect(s.publicTestAPI))
 	m.HandleFunc("/api/status", s.auth.protect(func(w http.ResponseWriter, r *http.Request) {
